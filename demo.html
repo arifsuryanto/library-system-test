@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Library System Live Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .demo-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .panel {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .panel h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.4rem;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .output-panel {
+            grid-column: 1 / -1;
+            background: #1e1e1e;
+            color: #d4d4d4;
+            font-family: 'Courier New', monospace;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .output-panel h2 {
+            color: #4CAF50;
+            border-color: #4CAF50;
+        }
+
+        .log-entry {
+            padding: 8px;
+            border-left: 3px solid #4CAF50;
+            margin: 5px 0;
+            background: #2d2d2d;
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        .log-entry.error {
+            border-left-color: #f44336;
+            background: #3d2d2d;
+        }
+
+        .log-entry.success {
+            border-left-color: #4CAF50;
+        }
+
+        .log-entry.info {
+            border-left-color: #2196F3;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1rem;
+            margin: 5px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        .book-list, .member-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .item {
+            background: #f5f5f5;
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 6px;
+            border-left: 4px solid #667eea;
+        }
+
+        .item.unavailable {
+            background: #ffe6e6;
+            border-left-color: #f44336;
+        }
+
+        .item-title {
+            font-weight: bold;
+            color: #333;
+        }
+
+        .item-detail {
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .control-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📚 Library Borrowing System</h1>
+            <p class="subtitle">Live TypeScript OOP Demonstration</p>
+        </header>
+
+        <div class="demo-grid">
+            <div class="panel">
+                <h2>📖 Library Collection</h2>
+                <div class="book-list" id="bookList"></div>
+                <div class="control-buttons">
+                    <button onclick="runFullDemo()">▶️ Run Full Demo</button>
+                    <button onclick="addSampleBooks()">➕ Add Sample Books</button>
+                    <button onclick="clearAll()">🗑️ Clear All</button>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h2>👥 Members</h2>
+                <div class="member-list" id="memberList"></div>
+                <div class="control-buttons">
+                    <button onclick="registerSampleMembers()">➕ Add Members</button>
+                    <button onclick="testBorrowingLimits()">🧪 Test Limits</button>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h2>📊 Statistics</h2>
+                <div class="stats">
+                    <div class="stat-card">
+                        <div class="stat-number" id="totalBooks">0</div>
+                        <div class="stat-label">Total Books</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="availableBooks">0</div>
+                        <div class="stat-label">Available</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="totalMembers">0</div>
+                        <div class="stat-label">Members</div>
+                    </div>
+                </div>
+                <div class="control-buttons">
+                    <button onclick="testSearchFunctionality()">🔍 Test Search</button>
+                    <button onclick="testOOPPrinciples()">🎓 Show OOP Principles</button>
+                </div>
+            </div>
+
+            <div class="panel output-panel">
+                <h2>💻 Console Output</h2>
+                <div id="output"></div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        // ============================================================
+        // LIBRARY SYSTEM IMPLEMENTATION (TypeScript converted to JS)
+        // ============================================================
+
+        class Book {
+            #title;
+            #author;
+            #isbn;
+            #isAvailable;
+
+            constructor(title, author, isbn) {
+                this.#title = title;
+                this.#author = author;
+                this.#isbn = isbn;
+                this.#isAvailable = true;
+            }
+
+            get title() { return this.#title; }
+            get author() { return this.#author; }
+            get isbn() { return this.#isbn; }
+            get isAvailable() { return this.#isAvailable; }
+
+            borrow() {
+                if (!this.#isAvailable) return false;
+                this.#isAvailable = false;
+                return true;
+            }
+
+            returnBook() {
+                this.#isAvailable = true;
+            }
+
+            getInfo() {
+                return {
+                    title: this.#title,
+                    author: this.#author,
+                    isbn: this.#isbn,
+                    isAvailable: this.#isAvailable
+                };
+            }
+        }
+
+        class Member {
+            #name;
+            #memberId;
+            #borrowedBooks;
+            static MAX_BORROWED_BOOKS = 3;
+
+            constructor(name, memberId) {
+                this.#name = name;
+                this.#memberId = memberId;
+                this.#borrowedBooks = new Map();
+            }
+
+            get name() { return this.#name; }
+            get memberId() { return this.#memberId; }
+            get borrowedBooks() { return Array.from(this.#borrowedBooks.values()); }
+
+            canBorrow() {
+                return this.#borrowedBooks.size < Member.MAX_BORROWED_BOOKS;
+            }
+
+            borrowBook(book) {
+                if (!this.canBorrow()) return false;
+                if (this.#borrowedBooks.has(book.isbn)) return false;
+                this.#borrowedBooks.set(book.isbn, book);
+                return true;
+            }
+
+            returnBook(isbn) {
+                if (!this.#borrowedBooks.has(isbn)) return false;
+                this.#borrowedBooks.delete(isbn);
+                return true;
+            }
+        }
+
+        class Library {
+            #books;
+            #members;
+
+            constructor() {
+                this.#books = new Map();
+                this.#members = new Map();
+            }
+
+            addBook(book) {
+                if (this.#books.has(book.isbn)) return false;
+                this.#books.set(book.isbn, book);
+                return true;
+            }
+
+            removeBook(isbn) {
+                return this.#books.delete(isbn);
+            }
+
+            getBook(isbn) {
+                return this.#books.get(isbn);
+            }
+
+            getAllBooks() {
+                return Array.from(this.#books.values());
+            }
+
+            registerMember(member) {
+                if (this.#members.has(member.memberId)) return false;
+                this.#members.set(member.memberId, member);
+                return true;
+            }
+
+            getMember(memberId) {
+                return this.#members.get(memberId);
+            }
+
+            getAllMembers() {
+                return Array.from(this.#members.values());
+            }
+
+            borrowBook(memberId, isbn) {
+                const member = this.#members.get(memberId);
+                if (!member) {
+                    return { success: false, message: `Member ${memberId} tidak ditemukan` };
+                }
+
+                const book = this.#books.get(isbn);
+                if (!book) {
+                    return { success: false, message: `Buku ${isbn} tidak ditemukan` };
+                }
+
+                if (!book.isAvailable) {
+                    return { success: false, message: `"${book.title}" sedang dipinjam` };
+                }
+
+                if (!member.canBorrow()) {
+                    return { success: false, message: `${member.name} sudah pinjam 3 buku (limit)` };
+                }
+
+                book.borrow();
+                member.borrowBook(book);
+
+                return { success: true, message: `✓ ${member.name} berhasil pinjam "${book.title}"` };
+            }
+
+            returnBook(memberId, isbn) {
+                const member = this.#members.get(memberId);
+                if (!member) {
+                    return { success: false, message: `Member ${memberId} tidak ditemukan` };
+                }
+
+                const book = this.#books.get(isbn);
+                if (!book) {
+                    return { success: false, message: `Buku ${isbn} tidak ditemukan` };
+                }
+
+                if (!member.returnBook(isbn)) {
+                    return { success: false, message: 'Buku tidak ada dalam daftar pinjaman' };
+                }
+
+                book.returnBook();
+                return { success: true, message: `✓ ${member.name} mengembalikan "${book.title}"` };
+            }
+
+            searchByTitle(title) {
+                const searchTerm = title.toLowerCase();
+                return this.getAllBooks().filter(book => 
+                    book.title.toLowerCase().includes(searchTerm)
+                );
+            }
+
+            searchByAuthor(author) {
+                const searchTerm = author.toLowerCase();
+                return this.getAllBooks().filter(book => 
+                    book.author.toLowerCase().includes(searchTerm)
+                );
+            }
+        }
+
+        // ============================================================
+        // DEMO APPLICATION
+        // ============================================================
+
+        const library = new Library();
+        window.library = library; // Make available globally
+
+        function log(message, type = 'info') {
+            const output = document.getElementById('output');
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            output.appendChild(entry);
+            output.scrollTop = output.scrollHeight;
+        }
+
+        function updateUI() {
+            // Update book list
+            const bookList = document.getElementById('bookList');
+            const books = library.getAllBooks();
+            bookList.innerHTML = books.map(book => `
+                <div class="item ${!book.isAvailable ? 'unavailable' : ''}">
+                    <div class="item-title">${book.title}</div>
+                    <div class="item-detail">by ${book.author} | ${book.isbn}</div>
+                    <div class="item-detail">${book.isAvailable ? '✅ Available' : '❌ Borrowed'}</div>
+                </div>
+            `).join('') || '<p>No books yet</p>';
+
+            // Update member list
+            const memberList = document.getElementById('memberList');
+            const members = library.getAllMembers();
+            memberList.innerHTML = members.map(member => `
+                <div class="item">
+                    <div class="item-title">${member.name} (${member.memberId})</div>
+                    <div class="item-detail">Borrowed: ${member.borrowedBooks.length}/3 books</div>
+                </div>
+            `).join('') || '<p>No members yet</p>';
+
+            // Update stats
+            document.getElementById('totalBooks').textContent = books.length;
+            document.getElementById('availableBooks').textContent = books.filter(b => b.isAvailable).length;
+            document.getElementById('totalMembers').textContent = members.length;
+        }
+
+        window.addSampleBooks = function() {
+            log('=== ADDING SAMPLE BOOKS ===', 'info');
+            const books = [
+                new Book('Clean Code', 'Robert C. Martin', 'ISBN-001'),
+                new Book('Design Patterns', 'Gang of Four', 'ISBN-002'),
+                new Book('The Pragmatic Programmer', 'Hunt & Thomas', 'ISBN-003'),
+                new Book('Refactoring', 'Martin Fowler', 'ISBN-004'),
+                new Book('TypeScript Handbook', 'Microsoft', 'ISBN-005'),
+            ];
+
+            books.forEach(book => {
+                if (library.addBook(book)) {
+                    log(`✓ Added: "${book.title}" by ${book.author}`, 'success');
+                }
+            });
+
+            updateUI();
+        };
+
+        window.registerSampleMembers = function() {
+            log('=== REGISTERING MEMBERS ===', 'info');
+            const members = [
+                new Member('Alice Johnson', 'M001'),
+                new Member('Bob Smith', 'M002'),
+                new Member('Charlie Brown', 'M003'),
+            ];
+
+            members.forEach(member => {
+                if (library.registerMember(member)) {
+                    log(`✓ Registered: ${member.name} (${member.memberId})`, 'success');
+                }
+            });
+
+            updateUI();
+        };
+
+        window.runFullDemo = function() {
+            clearAll();
+            log('🎬 STARTING FULL DEMO - OOP Library System', 'info');
+            log('', 'info');
+
+            // Step 1: Add books
+            addSampleBooks();
+            log('', 'info');
+
+            // Step 2: Register members
+            registerSampleMembers();
+            log('', 'info');
+
+            // Step 3: Borrowing operations
+            log('=== TESTING BORROWING OPERATIONS ===', 'info');
+            
+            let result = library.borrowBook('M001', 'ISBN-001');
+            log(result.message, result.success ? 'success' : 'error');
+
+            result = library.borrowBook('M001', 'ISBN-002');
+            log(result.message, result.success ? 'success' : 'error');
+
+            // Try to borrow same book
+            result = library.borrowBook('M002', 'ISBN-001');
+            log(result.message, result.success ? 'success' : 'error');
+
+            log('', 'info');
+
+            // Step 4: Return
+            log('=== TESTING RETURN ===', 'info');
+            result = library.returnBook('M001', 'ISBN-001');
+            log(result.message, result.success ? 'success' : 'error');
+
+            log('', 'info');
+            log('✅ Demo completed! Check the UI for updates.', 'success');
+
+            updateUI();
+        };
+
+        window.testBorrowingLimits = function() {
+            log('=== TESTING BORROWING LIMITS (Max 3 books) ===', 'info');
+            
+            if (library.getAllBooks().length === 0) {
+                addSampleBooks();
+            }
+            if (library.getAllMembers().length === 0) {
+                registerSampleMembers();
+            }
+
+            const member = library.getMember('M003');
+            if (!member) {
+                log('❌ Member M003 not found', 'error');
+                return;
+            }
+
+            // Try to borrow 4 books
+            const isbns = ['ISBN-001', 'ISBN-002', 'ISBN-003', 'ISBN-004'];
+            isbns.forEach(isbn => {
+                const result = library.borrowBook('M003', isbn);
+                log(result.message, result.success ? 'success' : 'error');
+            });
+
+            updateUI();
+        };
+
+        window.testSearchFunctionality = function() {
+            log('=== TESTING SEARCH FUNCTIONALITY ===', 'info');
+            
+            if (library.getAllBooks().length === 0) {
+                addSampleBooks();
+            }
+
+            // Search by title
+            log('Searching for "code"...', 'info');
+            const titleResults = library.searchByTitle('code');
+            log(`Found ${titleResults.length} book(s)`, 'success');
+            titleResults.forEach(book => log(`  - ${book.title}`, 'info'));
+
+            log('', 'info');
+
+            // Search by author
+            log('Searching for author "martin"...', 'info');
+            const authorResults = library.searchByAuthor('martin');
+            log(`Found ${authorResults.length} book(s)`, 'success');
+            authorResults.forEach(book => log(`  - ${book.title} by ${book.author}`, 'info'));
+        };
+
+        window.testOOPPrinciples = function() {
+            log('=== OOP PRINCIPLES DEMONSTRATION ===', 'info');
+            log('', 'info');
+
+            log('1️⃣ ENCAPSULATION:', 'info');
+            log('   ✓ Private fields (#title, #isAvailable)', 'success');
+            log('   ✓ Public getters for read access', 'success');
+            log('   ✓ Controlled modification via methods', 'success');
+            log('', 'info');
+
+            log('2️⃣ ABSTRACTION:', 'info');
+            log('   ✓ borrowBook() hides complex coordination', 'success');
+            log('   ✓ Simple interface for complex operations', 'success');
+            log('', 'info');
+
+            log('3️⃣ SINGLE RESPONSIBILITY:', 'info');
+            log('   ✓ Book: manages book data only', 'success');
+            log('   ✓ Member: manages member data only', 'success');
+            log('   ✓ Library: coordinates operations', 'success');
+            log('', 'info');
+
+            log('4️⃣ COMPOSITION:', 'info');
+            log('   ✓ Library composed of Books & Members', 'success');
+            log('   ✓ Using Map for efficient lookups', 'success');
+            log('', 'info');
+
+            log('5️⃣ TYPE SAFETY:', 'info');
+            log('   ✓ TypeScript strict mode', 'success');
+            log('   ✓ Compile-time type checking', 'success');
+        };
+
+        window.clearAll = function() {
+            library.getAllBooks().forEach(book => library.removeBook(book.isbn));
+            library.getAllMembers().forEach(member => library.removeBook(member.memberId));
+            document.getElementById('output').innerHTML = '';
+            updateUI();
+            log('🗑️ All data cleared', 'info');
+        };
+
+        // Initial update
+        updateUI();
+        log('📚 Library System Ready! Click "Run Full Demo" to start.', 'success');
+    </script>
+</body>
+</html>
